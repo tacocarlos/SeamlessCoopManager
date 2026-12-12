@@ -82,6 +82,51 @@ namespace SeamlessCoopManager.Tests
 		}
 
 		[Fact]
+		public void EnsureExecPath_ProbesWhenUnset()
+		{
+			string dir = MakeDir("er");
+			string launcher = MakeFile("x", "er", "ersc_launcher.exe");
+			Game.ELDEN_RING.Options.SetInstallPath(dir);
+
+			Assert.True(Game.ELDEN_RING.EnsureExecPath());
+			Assert.Equal(launcher, Game.ELDEN_RING.Options.ExecPath);
+		}
+
+		[Fact]
+		public void EnsureExecPath_KeepsExistingValidPath()
+		{
+			Game.ELDEN_RING.Options.SetInstallPath(MakeDir("er"));
+			MakeFile("x", "er", "ersc_launcher.exe");
+			string custom = MakeFile("x", "elsewhere", "custom.exe");
+			Game.ELDEN_RING.Options.SetExecPath(custom);
+
+			Assert.True(Game.ELDEN_RING.EnsureExecPath());
+			Assert.Equal(custom, Game.ELDEN_RING.Options.ExecPath);
+		}
+
+		[Fact]
+		public void EnsureExecPath_ReprobesWhenSavedPathWasDeleted()
+		{
+			Game.ELDEN_RING.Options.SetInstallPath(MakeDir("er"));
+			string launcher = MakeFile("x", "er", "ersc_launcher.exe");
+			string stale = MakeFile("x", "old", "ersc_launcher.exe");
+			Game.ELDEN_RING.Options.SetExecPath(stale);
+			File.Delete(stale);
+
+			Assert.True(Game.ELDEN_RING.EnsureExecPath());
+			Assert.Equal(launcher, Game.ELDEN_RING.Options.ExecPath);
+		}
+
+		[Fact]
+		public void EnsureExecPath_FalseWhenNothingToFind()
+		{
+			Game.ELDEN_RING.Options.SetInstallPath(MakeDir("er"));
+
+			Assert.False(Game.ELDEN_RING.EnsureExecPath());
+			Assert.Null(Game.ELDEN_RING.Options.ExecPath);
+		}
+
+		[Fact]
 		public void LaunchGame_FalseWhenNoExecutable()
 		{
 			Assert.False(Game.ELDEN_RING.LaunchGame());

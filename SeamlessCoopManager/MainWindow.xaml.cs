@@ -105,7 +105,10 @@ namespace SeamlessCoopManager
 		private void GameComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
 		{
 			if (GameComboBox.SelectedItem is Game game)
+			{
+				AutoProbeExecutable(game);
 				LoadGameControls(game);
+			}
 			else
 				ClearGameControls();
 
@@ -227,9 +230,29 @@ namespace SeamlessCoopManager
 			InstallPathBox.Text = folder.Path;
 			Game.WriteManagerConfig();
 			LoadSessionPassword(game);
-			RefreshButtons();
 
-			await PromptProbeForExecutable(game);
+			// With no usable launcher path, probe silently; only ask before replacing an existing one.
+			if (game.IsExecutable())
+			{
+				RefreshButtons();
+				await PromptProbeForExecutable(game);
+			}
+			else
+			{
+				AutoProbeExecutable(game);
+				RefreshButtons();
+			}
+		}
+
+		// Fills in the launcher path when it's unset or stale, and saves it if one was found.
+		private void AutoProbeExecutable(Game game)
+		{
+			string? before = game.Options.ExecPath;
+			if (game.EnsureExecPath() && game.Options.ExecPath != before)
+			{
+				ExecPathBox.Text = game.Options.ExecPath!;
+				Game.WriteManagerConfig();
+			}
 		}
 
 		private async Task PromptProbeForExecutable(Game game)
@@ -380,6 +403,10 @@ namespace SeamlessCoopManager
 
 			// Applying can create the settings file or reset it when settings aren't retained.
 			LoadSessionPassword(game);
+
+			// A fresh install puts the launcher in place, so pick it up right away.
+			if (result == ModApplicationResult.SUCCESS)
+				AutoProbeExecutable(game);
 
 			await ShowUpdateResultDialog(game, result);
 

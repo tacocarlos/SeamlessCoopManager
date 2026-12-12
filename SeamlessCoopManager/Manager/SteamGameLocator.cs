@@ -91,8 +91,21 @@ public static class SteamGameLocator
 		foreach (System.Text.RegularExpressions.Match match in matches)
 		{
 			string raw = match.Groups[1].Value.Replace(@"\\", @"\");
-			if (!string.Equals(raw, steamInstallPath, StringComparison.OrdinalIgnoreCase))
+			// The HKCU SteamPath value uses forward slashes, so normalize both sides before comparing.
+			if (!string.Equals(NormalizePath(raw), NormalizePath(steamInstallPath), StringComparison.OrdinalIgnoreCase))
 				yield return raw;
+		}
+	}
+
+	private static string NormalizePath(string path)
+	{
+		try
+		{
+			return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+		}
+		catch (Exception)
+		{
+			return path;
 		}
 	}
 

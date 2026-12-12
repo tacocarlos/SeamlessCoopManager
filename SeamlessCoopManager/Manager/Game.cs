@@ -143,7 +143,7 @@ namespace SeamlessCoopManager.Manager
 					InstallPath,
 					ExecPath,
 					RetainOptions,
-					SessionPassword = _sessionPassword
+					SessionPassword = string.IsNullOrEmpty(_sessionPassword) ? "" : "********"
 				}, TO_STRING_JSON_OPTIONS);
 			}
 		}
@@ -248,6 +248,13 @@ namespace SeamlessCoopManager.Manager
 			return false;
 		}
 
+		// Probes for the launcher only when the exec path is unset or points at a missing file,
+		// so a path the user picked by hand is never replaced. Returns true if the game can be launched.
+		public bool EnsureExecPath()
+		{
+			return IsExecutable() || ProbeForExecutable();
+		}
+
 		public static void WriteManagerConfig(string? ConfigFile = null)
 		{
 			if(ConfigFile == null)
@@ -316,10 +323,14 @@ namespace SeamlessCoopManager.Manager
 					}
 				}
 
+				game.EnsureExecPath();
 				game.ProbeSessionPassword();
 
 				Console.WriteLine(game.Options);
 			}
+
+			// Persist anything detected above (Steam install paths, probed launchers).
+			WriteManagerConfig(ConfigFile);
 		}
 
 		// Path to the mod's settings ini inside the install folder, or null if the game isn't installed.

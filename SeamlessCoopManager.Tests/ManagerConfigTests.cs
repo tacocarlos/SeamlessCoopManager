@@ -57,8 +57,45 @@ namespace SeamlessCoopManager.Tests
 
 			// Steam lookup may legitimately find a real install, but never the stale temp folder.
 			Assert.NotEqual(staleDir, Game.ELDEN_RING.Options.InstallPath);
-			Assert.Null(Game.ELDEN_RING.Options.ExecPath);
+			Assert.NotEqual(staleExe, Game.ELDEN_RING.Options.ExecPath);
 			Assert.True(Game.ELDEN_RING.Options.RetainOptions);
+		}
+
+		[Fact]
+		public void Load_ProbesLauncherWhenExecPathIsUnset()
+		{
+			var (configPath, installDirs) = WriteConfigForAllGames();
+			string launcher = MakeFile("x", "installs", "ELDEN_RING", "ersc_launcher.exe");
+
+			Game.LoadManagerConfig(configPath);
+
+			Assert.Equal(launcher, Game.ELDEN_RING.Options.ExecPath);
+		}
+
+		[Fact]
+		public void Load_PersistsProbedLauncherToConfig()
+		{
+			var (configPath, _) = WriteConfigForAllGames();
+			string launcher = MakeFile("x", "installs", "ELDEN_RING", "ersc_launcher.exe");
+
+			Game.LoadManagerConfig(configPath);
+
+			Assert.Contains(launcher, File.ReadAllText(configPath));
+		}
+
+		[Fact]
+		public void Load_KeepsConfiguredExecPathOverProbedLauncher()
+		{
+			var (configPath, installDirs) = WriteConfigForAllGames();
+			MakeFile("x", "installs", "ELDEN_RING", "ersc_launcher.exe");
+			string custom = MakeFile("x", "elsewhere", "custom_launcher.exe");
+			File.WriteAllText(configPath, File.ReadAllText(configPath).Replace(
+				$"InstallPath = {installDirs[Game.ELDEN_RING]}{Environment.NewLine}ExecPath = ",
+				$"InstallPath = {installDirs[Game.ELDEN_RING]}{Environment.NewLine}ExecPath = {custom}"));
+
+			Game.LoadManagerConfig(configPath);
+
+			Assert.Equal(custom, Game.ELDEN_RING.Options.ExecPath);
 		}
 
 		[Fact]
