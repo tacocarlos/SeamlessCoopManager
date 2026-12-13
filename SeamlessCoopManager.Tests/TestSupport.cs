@@ -34,6 +34,7 @@ namespace SeamlessCoopManager.Tests
 			{
 				field.SetValue(game, Game.GameOptions.GetDefault());
 			}
+			Game.PromptDesktopShortcut = true;
 		}
 
 		protected string MakeDir(params string[] parts)

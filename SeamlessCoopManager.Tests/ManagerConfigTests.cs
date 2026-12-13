@@ -62,6 +62,42 @@ namespace SeamlessCoopManager.Tests
 		}
 
 		[Fact]
+		public void Load_PromptDesktopShortcutDefaultsToTrueWhenMissing()
+		{
+			var (configPath, _) = WriteConfigForAllGames();
+			Game.PromptDesktopShortcut = false;
+
+			Game.LoadManagerConfig(configPath);
+
+			Assert.True(Game.PromptDesktopShortcut);
+		}
+
+		[Fact]
+		public void WriteThenLoad_RoundTripsPromptDesktopShortcut()
+		{
+			var (configPath, _) = WriteConfigForAllGames();
+			Game.LoadManagerConfig(configPath);
+			Game.PromptDesktopShortcut = false;
+
+			Game.WriteManagerConfig(configPath);
+			ResetAllGameOptions();
+			Game.LoadManagerConfig(configPath);
+
+			Assert.False(Game.PromptDesktopShortcut);
+		}
+
+		[Fact]
+		public void Load_MalformedPromptDesktopShortcutFallsBackToTrue()
+		{
+			var (configPath, _) = WriteConfigForAllGames();
+			File.AppendAllText(configPath, "\r\n[MANAGER]\r\nPromptDesktopShortcut = maybe\r\n");
+
+			Game.LoadManagerConfig(configPath);
+
+			Assert.True(Game.PromptDesktopShortcut);
+		}
+
+		[Fact]
 		public void Load_ProbesLauncherWhenExecPathIsUnset()
 		{
 			var (configPath, installDirs) = WriteConfigForAllGames();

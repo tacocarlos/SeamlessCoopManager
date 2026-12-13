@@ -181,6 +181,13 @@ namespace SeamlessCoopManager.Manager
 		public static readonly Game AC6 = All[4];
 		public static readonly Game NIGHTREIGN = All[5];
 
+		// App-wide settings live in their own section of the manager config, next to the per-game ones.
+		private const string MANAGER_SECTION = "MANAGER";
+
+		// Whether launching a game offers to create a desktop shortcut when none exists.
+		// Turned off for every game at once by the dialog's "don't ask again" checkbox.
+		public static bool PromptDesktopShortcut { get; set; } = true;
+
 
 		private readonly GameName _name;
 		private readonly string _relGamePath; // relative path to the game's real folder
@@ -263,6 +270,7 @@ namespace SeamlessCoopManager.Manager
 			}
 			FileIniDataParser parser = new FileIniDataParser();
 			IniData data = new IniData();
+			data[MANAGER_SECTION]["PromptDesktopShortcut"] = PromptDesktopShortcut.ToString();
 			foreach (Game game in All)
 			{
 				string sectionName = game.ShortName;
@@ -293,6 +301,12 @@ namespace SeamlessCoopManager.Manager
 
 			FileIniDataParser parser = new FileIniDataParser();
 			IniData options = parser.ReadFile(ConfigFile);
+
+			// Missing or unreadable means the default: keep offering shortcuts.
+			PromptDesktopShortcut = !options.Sections.ContainsSection(MANAGER_SECTION)
+				|| !bool.TryParse(options[MANAGER_SECTION]["PromptDesktopShortcut"], out bool prompt)
+				|| prompt;
+
 			foreach(Game game in All)
 			{
 				Console.WriteLine($"==================== Loading {game} ====================");

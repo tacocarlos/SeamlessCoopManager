@@ -363,10 +363,76 @@ namespace SeamlessCoopManager
 			LaunchButton.IsEnabled = game is not null && game.IsExecutable();
 		}
 
-		private void LaunchGame_Click(object sender, RoutedEventArgs e)
+
+		private async void LaunchGame_Click(object sender, RoutedEventArgs e)
 		{
-			if (GameComboBox.SelectedItem is Game game)
-				game.LaunchGame();
+			if (GameComboBox.SelectedItem is not Game game)
+				return;
+
+			// Ask before launching so the dialog doesn't end up hidden behind the game window.
+			await OfferDesktopShortcut(game);
+			game.LaunchGame();
+		}
+
+		// Offers a desktop shortcut to the game's launcher when there isn't one already.
+		private async Task OfferDesktopShortcut(Game game)
+		{
+			if (!Game.PromptDesktopShortcut || !game.IsExecutable())
+				return;
+
+			string execPath = game.Options.ExecPath!;
+			if (DesktopShortcut.Exists(execPath))
+				return;
+
+			var dontAskAgain = new CheckBox { Content = "Don't ask again for any game" };
+			var dialog = new ContentDialog
+			{
+				Title = "Create a desktop shortcut?",
+				Content = new StackPanel
+				{
+					Spacing = 12,
+					Children =
+					{
+						new TextBlock
+						{
+							Text = $"Add a shortcut to your desktop so you can launch {game.Name} with Seamless Co-op directly.",
+							TextWrapping = TextWrapping.WrapWholeWords,
+						},
+						dontAskAgain,
+					}
+				},
+				PrimaryButtonText = "Create shortcut",
+				CloseButtonText = "Not now",
+				DefaultButton = ContentDialogButton.Primary,
+				XamlRoot = Content.XamlRoot,
+			};
+
+			var result = await dialog.ShowAsync();
+
+			if (dontAskAgain.IsChecked == true)
+			{
+				Game.PromptDesktopShortcut = false;
+				Game.WriteManagerConfig();
+			}
+
+			if (result != ContentDialogResult.Primary)
+				return;
+
+			try
+			{
+				DesktopShortcut.Create(execPath, $"{game.Name} Seamless Co-op");
+			}
+			catch (Exception ex)
+			{
+				Console.Error.WriteLine($"Error creating {game.ShortName} desktop shortcut: {ex.Message}");
+				await new ContentDialog
+				{
+					Title = "Couldn't create shortcut",
+					Content = "The desktop shortcut could not be created. The game will still launch.",
+					CloseButtonText = "OK",
+					XamlRoot = Content.XamlRoot,
+				}.ShowAsync();
+			}
 		}
 
 		private async void ApplyButton_Click(object sender, RoutedEventArgs e)
