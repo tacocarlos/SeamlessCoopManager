@@ -6,6 +6,8 @@ using Microsoft.UI.Xaml.Media;
 using SeamlessCoopManager.Manager;
 using System;
 using static SeamlessCoopManager.Manager.ModApplicator;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
@@ -361,8 +363,64 @@ namespace SeamlessCoopManager
 				&& game is not null
 				&& game.IsInstalled();
 			LaunchButton.IsEnabled = game is not null && game.IsExecutable();
+			SettingsButton.IsEnabled = game?.GetSettingsIniPath() is string iniPath && File.Exists(iniPath);
 		}
 
+		// ── Mod settings ──────────────────────────────────────────────────────────
+
+		private async void Settings_Click(object sender, RoutedEventArgs e)
+		{
+			if (GameComboBox.SelectedItem is not Game game)
+				return;
+
+			string? iniPath = game.GetSettingsIniPath();
+			if (iniPath is null || !File.Exists(iniPath))
+			{
+				RefreshButtons();
+				return;
+			}
+
+			IReadOnlyList<ModSettingsSection> sections;
+			try
+			{
+				sections = ModSettings.Load(iniPath);
+			}
+			catch (Exception ex)
+			{
+				Console.Error.WriteLine($"Error reading {game.ShortName} mod settings: {ex.Message}");
+				await ShowMessage("Couldn't read settings",
+					"The mod's settings file could not be read. Make sure it isn't open in another program and try again.");
+				return;
+			}
+
+			var dialog = GameSettingsDialog.Create(game, iniPath, sections, Content.XamlRoot);
+			if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+				return;
+
+			try
+			{
+				ModSettings.Save(iniPath, sections);
+			}
+			catch (Exception ex)
+			{
+				Console.Error.WriteLine($"Error saving {game.ShortName} mod settings: {ex.Message}");
+				await ShowMessage("Couldn't save settings",
+					"The settings could not be written to the mod's settings file. " +
+					"Make sure the game is not running and try again.");
+			}
+		}
+
+		private async Task ShowMessage(string title, string body)
+		{
+			await new ContentDialog
+			{
+				Title = title,
+				Content = new TextBlock { Text = body, TextWrapping = TextWrapping.WrapWholeWords },
+				CloseButtonText = "OK",
+				DefaultButton = ContentDialogButton.Close,
+				XamlRoot = Content.XamlRoot,
+			}.ShowAsync();
+		}
 
 		private async void LaunchGame_Click(object sender, RoutedEventArgs e)
 		{
@@ -443,6 +501,7 @@ namespace SeamlessCoopManager
 			// Show in-button progress while the update runs on a background thread.
 			ApplyButton.IsEnabled = false;
 			LaunchButton.IsEnabled = false;
+			SettingsButton.IsEnabled = false;
 			ApplyButton.Content = new StackPanel
 			{
 				Orientation = Orientation.Horizontal,
