@@ -229,9 +229,20 @@ namespace SeamlessCoopManager.Manager
 			};
 		}
 
+		// Keys whose names don't say what they do.
+		private static readonly IReadOnlyDictionary<string, string> LABEL_OVERRIDES =
+			new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+			{
+				{ "allow_evil_guest", "Allow invaders" },
+				{ "grave_enemy_phantom_param", "Highlight powerful enemies" },
+			};
+
 		// "enemy_health_scaling" -> "Enemy health scaling", "GAMEPLAY" -> "Gameplay"
 		public static string Humanize(string name)
 		{
+			if (LABEL_OVERRIDES.TryGetValue(name, out string? label))
+				return label;
+
 			string spaced = name.Replace('_', ' ').Trim().ToLowerInvariant();
 			return spaced.Length == 0 ? name : char.ToUpperInvariant(spaced[0]) + spaced[1..];
 		}

@@ -211,6 +211,49 @@ namespace SeamlessCoopManager.Tests
 			Assert.Equal(EldenRingIni, File.ReadAllText(path));
 		}
 
+		private const string Ac6Ini =
+			"﻿[SCALING]\r\n" +
+			";Enemy scaling. Must be a value between 0 and 500\r\n" +
+			";Health scaling\r\n" +
+			"enemy_health_scaling = 75\r\n" +
+			";Posture scaling\r\n" +
+			"enemy_posture_scaling = 75\r\n" +
+			";Damage scaling - ( Doesn't work at the moment )\r\n" +
+			"enemy_damage_scaling = 0\r\n" +
+			"[SETTINGS]\r\n" +
+			";If enabled, will display party members whilst in a mission on the side panel\r\n" +
+			"display_party_members = 1\r\n" +
+			";If enabled, party members can do damage to each other\r\n" +
+			";0 = Disabled | 1 = Enabled (no lock-on) | 2 = Enabled (with lock-on)\r\n" +
+			"enable_friendly_fire = 0\r\n" +
+			";If enabled, if any players die the entire party will fail the mission\r\n" +
+			"auto_mission_failure_on_death = 0\r\n" +
+			";If enabled, other players may invade and attack you and your party at any point in a mission\r\n" +
+			";0 = Disabled | 1 = Allow invaders, only in regular missions | 2 = More invaders, allow in hard missions\r\n" +
+			"allow_evil_guest = 0\r\n" +
+			"[LANGUAGE]\r\n" +
+			";Leave this blank unless you want to load a custom locale file.\r\n" +
+			"mod_language_override = \r\n";
+
+		[Fact]
+		public void Ac6FileListsEveryOptionIncludingInvaders()
+		{
+			var sections = LoadSample(Ac6Ini);
+
+			Assert.Equal(new[] { "SCALING", "SETTINGS", "LANGUAGE" }, sections.Select(s => s.Name));
+			Assert.Equal(8, sections.Sum(s => s.Settings.Count));
+
+			ModSetting invaders = Find(sections, "allow_evil_guest");
+			Assert.Equal("Allow invaders", invaders.Label);
+			Assert.Equal(ModSettingKind.Choice, invaders.Kind);
+			Assert.Equal(3, invaders.Choices.Count);
+
+			Assert.Equal(ModSettingKind.Toggle, Find(sections, "display_party_members").Kind);
+			Assert.Equal(ModSettingKind.Toggle, Find(sections, "auto_mission_failure_on_death").Kind);
+			Assert.Equal(ModSettingKind.Choice, Find(sections, "enable_friendly_fire").Kind);
+			Assert.Equal(500, Find(sections, "enemy_health_scaling").Maximum);
+		}
+
 		[Fact]
 		public void ReadsFileWithByteOrderMark()
 		{

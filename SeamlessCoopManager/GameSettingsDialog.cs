@@ -68,8 +68,16 @@ namespace SeamlessCoopManager
 				root.Children.Add(panel);
 			}
 
-			// The dialog's template already scrolls its content when it is taller than the window.
-			dialog.Content = root;
+			// ContentDialog's template turns vertical scrolling off, so content taller than the
+			// window is clipped unless it brings its own ScrollViewer. The right padding keeps the
+			// scrollbar from covering the controls.
+			root.Padding = new Thickness(0, 0, 16, 0);
+			dialog.Content = new ScrollViewer
+			{
+				Content = root,
+				VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+				HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+			};
 			return dialog;
 		}
 
