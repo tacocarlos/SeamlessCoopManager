@@ -168,7 +168,7 @@ namespace SeamlessCoopManager
 				Maximum = setting.Maximum ?? double.MaxValue,
 				SmallChange = 1,
 				LargeChange = 10,
-				SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+				SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Hidden,
 				ValidationMode = NumberBoxValidationMode.InvalidInputOverwritten,
 				NumberFormatter = new DecimalFormatter
 				{
