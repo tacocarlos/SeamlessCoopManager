@@ -45,6 +45,28 @@ namespace SeamlessCoopManager
 				(display.WorkArea.Height - height) / 2));
 		}
 
+		// ── App self-update ───────────────────────────────────────────────────────
+
+		// Blocks the window behind a progress bar: the app restarts as soon as the download ends,
+		// so nothing else should be started in the meantime.
+		public void ShowAppUpdateProgress(string version)
+		{
+			AppUpdateTitle.Text = $"Downloading update {version}...";
+			AppUpdateProgressBar.Value = 0;
+			MainContent.IsEnabled = false;
+			AppUpdateOverlay.Visibility = Visibility.Visible;
+		}
+
+		// Safe to call from any thread.
+		public void ReportAppUpdateProgress(int percent) =>
+			DispatcherQueue.TryEnqueue(() => AppUpdateProgressBar.Value = percent);
+
+		public void HideAppUpdateProgress()
+		{
+			AppUpdateOverlay.Visibility = Visibility.Collapsed;
+			MainContent.IsEnabled = true;
+		}
+
 		// ── Drop Zone ─────────────────────────────────────────────────────────────
 
 		private void DropZone_DragOver(object sender, DragEventArgs e)
